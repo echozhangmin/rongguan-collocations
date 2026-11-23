@@ -24,6 +24,7 @@ tongjian changbian* (續資治通鑑長編, Northern Song chronicle, 960–1127)
 │   └── results/                搭配词 CSV ×4、关键词密度表、KWIC 检索行
 ├── make_overview.py          生成 冗官搭配词.html（结果总览页）
 ├── top10_passages.py         提取前十名搭配词的原文段落并注入总览页
+├── tokenization_robustness.py  分词稳健性检验（jiayan / 字符 n-gram 对照运行）
 ├── 冗官搭配词.html            结果总览页（含 48 段原文检索行）
 └── requirements.txt
 ```
@@ -41,6 +42,9 @@ cd ..
 
 python make_overview.py     # 重建总览页
 python top10_passages.py    # 注入前十名搭配词的原文段落
+
+# 分词稳健性检验（需 jiayan + kenlm，及 jiayan.klm 语言模型）
+python tokenization_robustness.py   # jiayan 与字符 n-gram 对照运行
 ```
 
 ## 语料与权利
@@ -63,6 +67,24 @@ python top10_passages.py    # 注入前十名搭配词的原文段落
 - 显著性：Fisher 精确检验（单侧 greater）+ Benjamini–Hochberg FDR 校正
   ——目标词仅 31 次，大样本近似不可靠。
 - 强度：logDice（区分"罕见而紧密"与"高频而松散"）。
+
+## 分词稳健性
+
+jieba 词典以现代汉语为本，是这条方法链上最脆弱的一环。为此，同一语料
+在两种替代分词方案下重跑了全部统计（`tokenization_robustness.py`）：
+
+- **jiayan（甲言）**：古汉语专用分词器，字符级 HMM＋kenlm 语言模型；
+- **字符 n-gram**：不做分词，以全部 1、2、3 字序列为词元
+  （重叠 n-gram 违背试验独立性，其 p 值仅作参考；"冗/官"单字的自 echoing
+  已从结果中剔除）。
+
+**核心结论在三套方案、两个窗口下全部稳定**：`去` 在所有方案中均居
+p 值首位（jieba 11–12 次、jiayan 10–11 次、n-gram 8–10 次），处置动词
+`汰/裁/省/减` 均通过 FDR 校正；n-gram 的碎片（去冗、省冗、汰冗、
+四色冗）直接印证动词—目标词的邻接关系；jiayan 反而**额外**浮现出
+改革奏议中的罕见复合词——良吏、清简、敛手（皆出自富弼六事与相关奏议），
+强化了"处方词汇"的解读。完整对照见
+`changbian/results/robustness/tokenization_robustness.csv`。
 
 ## 主要发现
 
